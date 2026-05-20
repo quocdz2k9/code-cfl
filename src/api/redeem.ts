@@ -1,8 +1,9 @@
 const WORKER_URL = "https://small-dust-79e5.khosharecodevn.workers.dev/";
 
 export interface RedeemResponse {
-  message?: string;
-  description?: string;
+  returnCode?: number;
+  returnMessage?: string;
+  returnMessage_?: string;
   error?: string;
 }
 
@@ -51,10 +52,10 @@ export async function fetchRoleInfo(targetId: string): Promise<{ success: boolea
         success: true,
         data: {
           roleID: String(result.data.roleId || result.data.roleID || targetId),
-          roleName: String(result.data.roleName || result.data.roleName || "Nạn nhân"),
+          roleName: String(result.data.roleName || "Nạn nhân"),
           level: String(result.data.info?.level || result.data.level || "N/A")
         },
-        msg: "Thành công"
+        msg: result.returnMessage || "Thành công"
       };
     } else {
       return {

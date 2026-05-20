@@ -27,45 +27,6 @@ const defaultCodes = [
   "CFLPLAYNOW", "CFLMAIDINH02", "THANTOCCFL01"
 ];
 
-const errorTranslations: Record<string, string> = {
-  "Success": "Thành công!",
-  "Active code: campaign status not active": "Chiến dịch đã kết thúc",
-  "Active code fail": "Mã không hợp lệ",
-  "Active code: other error": "Lỗi không xác định",
-  "Active code: user code management quantity exhausted": "Bạn đã sử dụng mã này rồi",
-  "Account not online or not exist": "Tài khoản không tồn tại hoặc đang không online.",
-  "1002": "Không tìm thấy thông tin nhân vật. Vui lòng kiểm tra lại.",
-  "2102": "Nhận quà không thành công. Vui lòng kiểm tra lại mã.",
-  "2105": "Không tìm thấy nhân vật hoặc nhân vật đang offline.",
-  "2106": "Mã này không tồn tại. Vui lòng kiểm tra lại.",
-  "2107": "Mã này đã hết hạn. Vui lòng kiểm tra lại.",
-  "2108": "Mã này đã được sử dụng. Vui lòng kiểm tra lại.",
-  "2109": "Bạn đã nhận loại mã này rồi.",
-  "2110": "Bạn đã nhập trùng loại mã hoặc mã này đã được sử dụng.",
-  "2111": "Nhận quà không thành công. Vui lòng kiểm tra lại mã.",
-  "2112": "Nhận quà không thành công. Vui lòng kiểm tra lại mã.",
-  "2113": "Không tìm thấy thông tin nhân vật. Vui lòng kiểm tra lại.",
-  "2114": "Tài khoản của bạn đã bị khóa.",
-  "2115": "Định dạng mã không hợp lệ. Vui lòng kiểm tra lại.",
-  "2116": "Không tìm thấy dữ liệu.",
-  "2117": "Mã này đã đạt giới hạn lượt nhập.",
-  "2118": "Nhận quà không thành công.",
-  "2119": "Mã này không hợp lệ. Vui lòng kiểm tra lại.",
-  "2120": "Lỗi khi nhận quà. Vui lòng kiểm tra lại mã.",
-  "2121": "Bạn đã vượt quá số lần nhập cho loại mã này.",
-  "2122": "Lỗi khi nhận quà. Vui lòng kiểm tra lại mã.",
-  "2126": "Mã này không áp dụng cho máy chủ của bạn.",
-  "2127": "Bạn đã nhận mã cho chuỗi sự kiện này rồi.",
-  "2129": "Không thành công. Bạn đã hết lượt nhập code trong ngày.",
-  "2130": "Game đang bảo trì, vui lòng thử lại sau."
-};
-
-function translateMessage(msg: string): string {
-  if (!msg) return "Lỗi không xác định";
-  const cleanMsg = String(msg).trim();
-  return errorTranslations[cleanMsg] || cleanMsg;
-}
-
 export default function App() {
   const { theme, toggleTheme } = useTheme();
   const [roleId, setRoleId] = useState('');
@@ -187,18 +148,18 @@ export default function App() {
 
       try {
         const data = await redeemCode(trimmedRoleId, currentCode);
+        const serverMsg = data.returnMessage || data.error || 'Lỗi không xác định';
 
-        if (data.message === "Success") {
+        if (data.returnCode === 1) {
           successCount++;
-          initialLogs.push({ status: 'success', text: `[${currentCode}] -> ${translateMessage(data.message)}` });
+          initialLogs.push({ status: 'success', text: `[${currentCode}] -> ${serverMsg}` });
         } else {
           failCount++;
-          const rawMsg = data.message || data.description || data.error || '';
-          initialLogs.push({ status: 'fail', text: `[${currentCode}] -> ${translateMessage(rawMsg)}` });
+          initialLogs.push({ status: 'fail', text: `[${currentCode}] -> ${serverMsg}` });
 
-          if (["Account not online or not exist", "2105", "2113", "1002"].includes(rawMsg)) {
+          if (data.returnCode === -21) {
             stopProcessing = true;
-            initialLogs.push({ status: 'fail', text: `[HỆ THỐNG] -> Phát hiện sai ID nhân vật. Dừng chạy lập tức!` });
+            initialLogs.push({ status: 'fail', text: `[HỆ THỐNG] -> Phát hiện sai ID nhân vật hoặc server. Dừng chạy lập tức!` });
           }
         }
       } catch (error: any) {
@@ -236,7 +197,7 @@ export default function App() {
 
       <main className="max-w-lg mx-auto px-4 py-12">
         <h2 className="text-2xl font-bold text-center mb-8 tracking-tight">Nhập Giftcode Game</h2>
-        
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <div className="flex justify-between items-center mb-2">
@@ -261,7 +222,7 @@ export default function App() {
               className="w-full px-4 py-2.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-all disabled:opacity-50"
             />
           </div>
-          
+
           <div>
             <div className="flex justify-between items-center mb-2">
               <label htmlFor="code" className="block text-sm font-semibold">Mã Giftcode (Mỗi dòng 1 mã):</label>
@@ -305,7 +266,7 @@ export default function App() {
             `}>
               {statusText}
             </div>
-            
+
             <div>
               <div className="text-xs font-semibold mb-2 opacity-60">Bộ lọc hiển thị:</div>
               <div className="grid grid-cols-3 gap-2">
@@ -345,14 +306,14 @@ export default function App() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-900 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-            
+
             <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-900 flex items-center justify-between">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <Users className="w-4 h-4" />
                 Quản lý Danh sách ID
               </h3>
-              <button 
-                onClick={() => setIsModalOpen(false)} 
+              <button
+                onClick={() => setIsModalOpen(false)}
                 className="p-1 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -403,8 +364,8 @@ export default function App() {
 
               {modalAlert && (
                 <div className={`p-3 rounded-lg text-xs font-medium flex items-start gap-2 border animate-fade-in
-                  ${modalAlert.type === 'success' 
-                    ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900/50 dark:text-emerald-400' 
+                  ${modalAlert.type === 'success'
+                    ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/20 dark:border-emerald-900/50 dark:text-emerald-400'
                     : 'bg-red-50/50 border-red-200 text-red-800 dark:bg-red-950/20 dark:border-red-900/50 dark:text-red-400'
                   }
                 `}>
@@ -426,11 +387,11 @@ export default function App() {
                 ) : (
                   <div className="space-y-1.5 max-h-[30vh] overflow-y-auto pr-1">
                     {savedRoles.map((role) => (
-                      <div 
-                        key={role.roleID} 
+                      <div
+                        key={role.roleID}
                         className="group flex items-center justify-between p-2.5 rounded-lg border border-neutral-100 dark:border-neutral-900 bg-neutral-50/50 dark:bg-neutral-900/30 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all text-sm"
                       >
-                        <div 
+                        <div
                           onClick={() => handleSelectRoleFromList(role.roleID)}
                           className="flex-1 min-w-0 cursor-pointer pr-2"
                         >
