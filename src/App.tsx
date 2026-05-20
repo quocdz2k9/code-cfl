@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { ListPlus, Play, Users, X, Clipboard, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import Navbar from './components/Navbar';
 import { useTheme } from './hooks/useTheme';
-import { redeemCode, fetchRoleInfo, RoleData } from './api/redeem';
+import { redeemCode, fetchRoleInfo } from './api/redeem';
+import type { RoleData } from './api/redeem';
 
 interface LogItem {
   status: 'success' | 'fail';
